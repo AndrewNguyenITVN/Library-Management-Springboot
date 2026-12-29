@@ -42,10 +42,10 @@ public class BookServiceImpl implements BookService {
                           String language, String edition, Integer pageCount) {
         boolean isInsertSuccess = false;
         try {
-            boolean isSave = fileService.saveFile(file);
-            if (isSave) {
+            String storedName = fileService.saveFile(file);
+            if (storedName != null) {
                 Book book = new Book();
-                book.setImageUrl(file.getOriginalFilename());
+                book.setImageUrl(storedName);
                 book.setBookSeri(bookSeri);
                 book.setNameBook(nameBook);
                 book.setStockQuantity(stockQuantity);
@@ -81,10 +81,11 @@ public class BookServiceImpl implements BookService {
             Book book = bookRepository.findById(id).orElse(null);
             if (book != null) {
                 if (file != null && !file.isEmpty()) {
-                    boolean isSaved = fileService.saveFile(file);
-                    if (isSaved) {
-                        book.setImageUrl(file.getOriginalFilename());
+                    String storedName = fileService.saveFile(file);
+                    if (storedName == null) {
+                        return false;
                     }
+                    book.setImageUrl(storedName);
                 }
                 book.setNameBook(nameBook);
                 book.setStockQuantity(stockQuantity);
