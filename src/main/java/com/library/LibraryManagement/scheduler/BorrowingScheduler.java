@@ -31,7 +31,7 @@ public class BorrowingScheduler {
         logger.info("Starting scheduled job: Scan overdue borrowings...");
 
         Date now = new Date();
-        List<Borrowing> overdueList = borrowingRepository.findByDueDateBeforeAndStatus(now, 0);
+        List<Borrowing> overdueList = borrowingRepository.findOverdue(now);
 
         logger.info("Found {} overdue borrowings.", overdueList.size());
 
