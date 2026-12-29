@@ -7,8 +7,8 @@ import java.math.BigDecimal;
 import java.util.List;
 
 public interface BorrowBookService {
-    Boolean borrowBook(String identityCard, String bookSeri, String notes);
-    Boolean returnBook(int borrowingId, DamageStatus damageStatus, BigDecimal damageFine, String notes);
+    void borrowBook(String identityCard, String bookSeri, String notes);
+    void returnBook(int borrowingId, DamageStatus damageStatus, BigDecimal damageFine, String notes);
     List<BorrowingDTO> getAllBorrowings();
     List<BorrowingDTO> getBorrowingsByIdentityCard(String identityCard);
     List<BorrowingDTO> getOverdueBorrowings();
@@ -16,5 +16,5 @@ public interface BorrowBookService {
     long countBorrowingsInMonth(int year, int month);
     List<BorrowingDTO> getBorrowingsInWeek(int year, int week);
     List<BorrowingDTO> getBorrowingsInMonth(int year, int month);
-    Boolean payFine(int borrowingId, BigDecimal amount, String notes);
+    void payFine(int borrowingId, BigDecimal amount, String notes);
 }

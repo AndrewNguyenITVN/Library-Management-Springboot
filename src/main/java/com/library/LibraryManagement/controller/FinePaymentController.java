@@ -72,20 +72,20 @@ public class FinePaymentController {
     @PostMapping
     public ResponseEntity<?> createPayment(@RequestBody FinePaymentDTO paymentDTO) {
         ResponseData responseData = new ResponseData();
-        boolean success = finePaymentService.createPayment(paymentDTO);
-        responseData.setSuccess(success);
-        responseData.setDesc(success ? "Tạo thanh toán thành công" : "Tạo thanh toán thất bại");
-        return new ResponseEntity<>(responseData, success ? HttpStatus.CREATED : HttpStatus.BAD_REQUEST);
+        finePaymentService.createPayment(paymentDTO);
+        responseData.setSuccess(true);
+        responseData.setDesc("Tạo thanh toán thành công");
+        return new ResponseEntity<>(responseData, HttpStatus.CREATED);
     }
 
     @PreAuthorize("hasAnyRole('ADMIN', 'STAFF')")
     @PutMapping("/{id}")
     public ResponseEntity<?> updatePayment(@PathVariable Integer id, @RequestBody FinePaymentDTO paymentDTO) {
         ResponseData responseData = new ResponseData();
-        boolean success = finePaymentService.updatePayment(id, paymentDTO);
-        responseData.setSuccess(success);
-        responseData.setDesc(success ? "Cập nhật thanh toán thành công" : "Cập nhật thanh toán thất bại");
-        return new ResponseEntity<>(responseData, success ? HttpStatus.OK : HttpStatus.BAD_REQUEST);
+        finePaymentService.updatePayment(id, paymentDTO);
+        responseData.setSuccess(true);
+        responseData.setDesc("Cập nhật thanh toán thành công");
+        return new ResponseEntity<>(responseData, HttpStatus.OK);
     }
 
     @PreAuthorize("hasAnyRole('ADMIN', 'STAFF')")
@@ -94,19 +94,19 @@ public class FinePaymentController {
             @PathVariable Integer id,
             @RequestParam FinePayment.PaymentStatus status) {
         ResponseData responseData = new ResponseData();
-        boolean success = finePaymentService.updatePaymentStatus(id, status);
-        responseData.setSuccess(success);
-        responseData.setDesc(success ? "Cập nhật trạng thái thanh toán thành công" : "Cập nhật trạng thái thanh toán thất bại");
-        return new ResponseEntity<>(responseData, success ? HttpStatus.OK : HttpStatus.BAD_REQUEST);
+        finePaymentService.updatePaymentStatus(id, status);
+        responseData.setSuccess(true);
+        responseData.setDesc("Cập nhật trạng thái thanh toán thành công");
+        return new ResponseEntity<>(responseData, HttpStatus.OK);
     }
 
     @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
     public ResponseEntity<?> deletePayment(@PathVariable Integer id) {
         ResponseData responseData = new ResponseData();
-        boolean success = finePaymentService.deletePayment(id);
-        responseData.setSuccess(success);
-        responseData.setDesc(success ? "Xóa thanh toán thành công" : "Xóa thanh toán thất bại");
-        return new ResponseEntity<>(responseData, success ? HttpStatus.OK : HttpStatus.BAD_REQUEST);
+        finePaymentService.deletePayment(id);
+        responseData.setSuccess(true);
+        responseData.setDesc("Xóa thanh toán thành công");
+        return new ResponseEntity<>(responseData, HttpStatus.OK);
     }
 }

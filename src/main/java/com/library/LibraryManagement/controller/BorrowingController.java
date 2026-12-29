@@ -29,16 +29,11 @@ public class BorrowingController {
     @PreAuthorize("hasAnyRole('ADMIN', 'STAFF')")
     @PostMapping
     public ResponseEntity<?> borrowBook(@Valid @RequestBody BorrowingDTO borrowingDTO) {
+        borrowBookService.borrowBook(borrowingDTO.getIdentityCard(), borrowingDTO.getBookSeri(), borrowingDTO.getNotes());
         ResponseData resp = new ResponseData();
-        try {
-            Boolean isSuccess = borrowBookService.borrowBook(borrowingDTO.getIdentityCard(), borrowingDTO.getBookSeri(), borrowingDTO.getNotes());
         resp.setSuccess(true);
-        resp.setData(isSuccess);
+        resp.setData(true);
         resp.setDesc("Mượn sách thành công");
-        } catch (Exception e) {
-            resp.setSuccess(false);
-            resp.setDesc("Mượn sách thất bại: " + e.getMessage());
-        }
         return new ResponseEntity<>(resp, HttpStatus.CREATED);
     }
 
@@ -46,16 +41,11 @@ public class BorrowingController {
     @PutMapping("/{borrowingId}/return")
     public ResponseEntity<?> returnBook(@PathVariable int borrowingId,
                                       @Valid @RequestBody BorrowingDTO borrowingDTO) {
+        borrowBookService.returnBook(borrowingId, borrowingDTO.getDamageStatus(), borrowingDTO.getDamageFine(), borrowingDTO.getNotes());
         ResponseData resp = new ResponseData();
-        try {
-            Boolean isSuccess = borrowBookService.returnBook(borrowingId, borrowingDTO.getDamageStatus(), borrowingDTO.getDamageFine(), borrowingDTO.getNotes());
-            resp.setSuccess(true);
-            resp.setData(isSuccess);
-            resp.setDesc("Trả sách thành công");
-        } catch (Exception e) {
-            resp.setSuccess(false);
-            resp.setDesc("Trả sách thất bại: " + e.getMessage());
-        }
+        resp.setSuccess(true);
+        resp.setData(true);
+        resp.setDesc("Trả sách thành công");
         return new ResponseEntity<>(resp, HttpStatus.OK);
     }
 
@@ -142,16 +132,11 @@ public class BorrowingController {
     public ResponseEntity<?> payFine(@PathVariable int borrowingId,
                                    @RequestParam BigDecimal amount,
                                    @RequestParam(required = false) String notes) {
+        borrowBookService.payFine(borrowingId, amount, notes);
         ResponseData resp = new ResponseData();
-        try {
-            Boolean isSuccess = borrowBookService.payFine(borrowingId, amount, notes);
-            resp.setSuccess(true);
-            resp.setData(isSuccess);
-            resp.setDesc("Thanh toán tiền phạt thành công");
-        } catch (Exception e) {
-            resp.setSuccess(false);
-            resp.setDesc("Thanh toán tiền phạt thất bại: " + e.getMessage());
-        }
+        resp.setSuccess(true);
+        resp.setData(true);
+        resp.setDesc("Thanh toán tiền phạt thành công");
         return new ResponseEntity<>(resp, HttpStatus.OK);
     }
 }

@@ -1,20 +1,31 @@
 package com.library.LibraryManagement.service.impl;
 
 import com.library.LibraryManagement.dto.BorrowingDTO;
+import com.library.LibraryManagement.dto.FinePaymentDTO;
 import com.library.LibraryManagement.entity.Book;
 import com.library.LibraryManagement.entity.Borrowing;
 import com.library.LibraryManagement.entity.Borrowing.DamageStatus;
+import com.library.LibraryManagement.entity.FinePayment.PaymentStatus;
 import com.library.LibraryManagement.entity.Reader;
+import com.library.LibraryManagement.entity.Reader.ReaderStatus;
+import com.library.LibraryManagement.exception.BusinessException;
 import com.library.LibraryManagement.mapper.BorrowingMapper;
 import com.library.LibraryManagement.repository.BookRepository;
 import com.library.LibraryManagement.repository.BorrowingRepository;
+import com.library.LibraryManagement.repository.FinePaymentRepository;
 import com.library.LibraryManagement.repository.ReaderRepository;
 import com.library.LibraryManagement.service.BorrowBookService;
 import com.library.LibraryManagement.service.EmailService;
+import com.library.LibraryManagement.service.FinePaymentService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
@@ -32,107 +43,119 @@ public class BorrowBookServiceImpl implements BorrowBookService {
     private BookRepository bookRepository;
 
     @Autowired
+    private FinePaymentRepository finePaymentRepository;
+
+    @Autowired
+    private FinePaymentService finePaymentService;
+
+    @Autowired
     private EmailService emailService;
 
     @Autowired
     private BorrowingMapper borrowingMapper;
 
     @Override
-    public Boolean borrowBook(String identityCard, String bookSeri, String notes) {
-        try {
-            Reader reader = readerRepository.findByIdentityCard(identityCard);
-            if (reader == null) {
-                throw new RuntimeException("Độc giả không tồn tại");
+    @Transactional
+    public void borrowBook(String identityCard, String bookSeri, String notes) {
+        Reader reader = readerRepository.findByIdentityCard(identityCard);
+        if (reader == null) {
+            throw BusinessException.notFound("Độc giả không tồn tại");
+        }
+        requireCanBorrow(reader);
+
+        Book book = bookRepository.findByBookSeri(bookSeri);
+        if (book == null) {
+            throw BusinessException.notFound("Sách không tồn tại");
+        }
+        if (bookRepository.takeOneFromStock(book.getId()) == 0) {
+            throw BusinessException.conflict("Sách đã hết hàng");
+        }
+        readerRepository.incrementTotalBorrowed(reader.getId());
+
+        Borrowing borrowing = new Borrowing();
+        borrowing.setBookId(book);
+        borrowing.setReaderId(reader);
+        borrowing.setIdentityCard(reader.getIdentityCard());
+        borrowing.setBookSeri(book.getBookSeri());
+        borrowing.setBorrowedAt(new Date());
+
+        // Set due date to 7 days from now
+        Calendar cal = Calendar.getInstance();
+        cal.add(Calendar.DAY_OF_MONTH, 7);
+        borrowing.setDueDate(cal.getTime());
+
+        borrowing.setReturnedAt(null);
+        borrowing.setStatus(0); // 0 = borrowed, 1 = returned
+        borrowing.setFineAmount(BigDecimal.ZERO);
+        borrowing.setFinePaid(false);
+        borrowing.setDamageStatus(DamageStatus.NONE);
+        borrowing.setDamageFine(BigDecimal.ZERO);
+        borrowing.setNotes(notes);
+
+        Borrowing savedBorrowing = borrowingRepository.save(borrowing);
+
+        // Send only after commit: no mail for a rolled-back borrowing, and no row locks held during SMTP
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                emailService.sendBorrowingConfirmationEmail(savedBorrowing);
             }
+        });
+    }
 
-            Book book = bookRepository.findByBookSeri(bookSeri);
-            if (book == null) {
-                throw new RuntimeException("Sách không tồn tại");
-            }
-
-            if (book.getStockQuantity() <= 0) {
-                throw new RuntimeException("Sách đã hết hàng");
-            }
-
-            Borrowing borrowing = new Borrowing();
-            borrowing.setBookId(book);
-            borrowing.setReaderId(reader);
-            borrowing.setIdentityCard(reader.getIdentityCard());
-            borrowing.setBookSeri(book.getBookSeri());
-            borrowing.setBorrowedAt(new Date());
-            
-            // Set due date to 7 days from now
-            Calendar cal = Calendar.getInstance();
-            cal.add(Calendar.DAY_OF_MONTH, 7);
-            borrowing.setDueDate(cal.getTime());
-            
-            borrowing.setReturnedAt(null);
-            borrowing.setStatus(0); // 0 = borrowed, 1 = returned
-            borrowing.setFineAmount(BigDecimal.ZERO);
-            borrowing.setFinePaid(false);
-            borrowing.setDamageStatus(DamageStatus.NONE);
-            borrowing.setDamageFine(BigDecimal.ZERO);
-            borrowing.setNotes(notes);
-
-            // Update book quantity
-            book.setStockQuantity(book.getStockQuantity() - 1);
-            bookRepository.save(book);
-
-            // Update reader's total borrowed
-            reader.setTotalBorrowed(reader.getTotalBorrowed() + 1);
-            readerRepository.save(reader);
-
-            Borrowing savedBorrowing = borrowingRepository.save(borrowing);
-            emailService.sendBorrowingConfirmationEmail(savedBorrowing);
-            return true;
-        } catch (Exception e) {
-            System.err.println("Lỗi khi mượn sách: " + e.getMessage());
-            return false;
+    private void requireCanBorrow(Reader reader) {
+        if (reader.getStatus() == ReaderStatus.SUSPENDED || reader.getStatus() == ReaderStatus.BLOCKED) {
+            throw BusinessException.conflict("Độc giả đang bị tạm ngưng hoặc bị khóa");
+        }
+        // The card is still valid on its expiry date; no date means it does not expire
+        if (reader.getCardExpiryDate() != null
+                && new java.sql.Date(reader.getCardExpiryDate().getTime()).toLocalDate().isBefore(LocalDate.now())) {
+            throw BusinessException.conflict("Thẻ thư viện đã hết hạn");
         }
     }
 
     @Override
-    public Boolean returnBook(int borrowingId, DamageStatus damageStatus, BigDecimal damageFine, String notes) {
-        try {
-            Borrowing borrowing = borrowingRepository.findById(borrowingId)
-                    .orElseThrow(() -> new RuntimeException("Mượn trả không tồn tại"));
-
-            if (borrowing.getStatus() == 1) {
-                throw new RuntimeException("Sách đã được trả");
-            }
-
-            borrowing.setReturnedAt(new Date());
-            borrowing.setStatus(1); // 1 = returned
-            borrowing.setDamageStatus(damageStatus);
-            borrowing.setDamageFine(damageFine);
-            borrowing.setNotes(notes);
-
-            // Calculate fine if overdue
-            if (borrowing.getReturnedAt().after(borrowing.getDueDate())) {
-                long diffInMillis = borrowing.getReturnedAt().getTime() - borrowing.getDueDate().getTime();
-                long diffInDays = diffInMillis / (24 * 60 * 60 * 1000);
-                BigDecimal fine = new BigDecimal(diffInDays).multiply(new BigDecimal("10000")); // 10,000 VND per day
-                borrowing.setFineAmount(fine);
-            }
-
-            // Update book quantity
-            Book book = borrowing.getBookId();
-            book.setStockQuantity(book.getStockQuantity() + 1);
-            bookRepository.save(book);
-
-            // Update reader's total overdue if applicable
-            if (borrowing.getReturnedAt().after(borrowing.getDueDate())) {
-                Reader reader = borrowing.getReaderId();
-                reader.setTotalOverdue(reader.getTotalOverdue() + 1);
-                readerRepository.save(reader);
-            }
-
-            borrowingRepository.save(borrowing);
-            return true;
-        } catch (Exception e) {
-            System.err.println("Lỗi khi trả sách: " + e.getMessage());
-            return false;
+    @Transactional
+    public void returnBook(int borrowingId, DamageStatus damageStatus, BigDecimal damageFine, String notes) {
+        if (damageFine != null && damageFine.signum() < 0) {
+            throw BusinessException.badRequest("Phí hư hỏng không được âm");
         }
+        Borrowing borrowing = findForUpdate(borrowingId);
+        if (borrowing.getStatus() == 1) {
+            throw BusinessException.conflict("Sách đã được trả");
+        }
+
+        borrowing.setReturnedAt(new Date());
+        borrowing.setStatus(1); // 1 = returned
+        borrowing.setDamageStatus(damageStatus != null ? damageStatus : DamageStatus.NONE);
+        borrowing.setDamageFine(damageFine != null ? damageFine : BigDecimal.ZERO);
+        if (notes != null) {
+            borrowing.setNotes(notes);
+        }
+
+        // Calculate fine if overdue
+        boolean overdue = borrowing.getReturnedAt().after(borrowing.getDueDate());
+        if (overdue) {
+            long diffInMillis = borrowing.getReturnedAt().getTime() - borrowing.getDueDate().getTime();
+            long diffInDays = diffInMillis / (24 * 60 * 60 * 1000);
+            BigDecimal fine = new BigDecimal(diffInDays).multiply(new BigDecimal("10000")); // 10,000 VND per day
+            borrowing.setFineAmount(fine);
+        }
+        // Nothing to pay counts as paid
+        borrowing.setFinePaid(borrowing.getTotalFine().signum() == 0);
+
+        // A lost book does not come back to the shelf
+        if (borrowing.getDamageStatus() != DamageStatus.LOST) {
+            bookRepository.putOneBackInStock(borrowing.getBookId().getId());
+        }
+        if (overdue) {
+            readerRepository.incrementTotalOverdue(borrowing.getReaderId().getId());
+        }
+    }
+
+    private Borrowing findForUpdate(int borrowingId) {
+        return borrowingRepository.findByIdForUpdate(borrowingId)
+                .orElseThrow(() -> BusinessException.notFound("Mượn trả không tồn tại"));
     }
 
     @Override
@@ -194,28 +217,33 @@ public class BorrowBookServiceImpl implements BorrowBookService {
                 .collect(Collectors.toList());
     }
 
+    /** Pays the whole remaining fine at once and records it as a COMPLETED payment. */
     @Override
-    public Boolean payFine(int borrowingId, BigDecimal amount, String notes) {
-        try {
-            Borrowing borrowing = borrowingRepository.findById(borrowingId)
-                    .orElseThrow(() -> new RuntimeException("Mượn trả không tồn tại"));
-
-            if (borrowing.getFinePaid()) {
-                throw new RuntimeException("Tiền phạt đã được thanh toán");
-            }
-
-            if (amount.compareTo(borrowing.getFineAmount()) < 0) {
-                throw new RuntimeException("Số tiền thanh toán không đủ");
-            }
-
-            borrowing.setFinePaid(true);
-            borrowing.setNotes(notes);
-            borrowingRepository.save(borrowing);
-            return true;
-        } catch (Exception e) {
-            System.err.println("Lỗi khi thanh toán tiền phạt: " + e.getMessage());
-            return false;
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public void payFine(int borrowingId, BigDecimal amount, String notes) {
+        Borrowing borrowing = findForUpdate(borrowingId);
+        if (borrowing.getStatus() != 1) {
+            throw BusinessException.conflict("Sách chưa được trả nên chưa xác định được tiền phạt");
         }
+        if (borrowing.getTotalFine().signum() == 0) {
+            throw BusinessException.conflict("Lượt mượn này không có tiền phạt");
+        }
+        if (Boolean.TRUE.equals(borrowing.getFinePaid())) {
+            throw BusinessException.conflict("Tiền phạt đã được thanh toán");
+        }
+
+        BigDecimal remaining = borrowing.getTotalFine()
+                .subtract(finePaymentRepository.sumAmount(borrowingId, PaymentStatus.COMPLETED));
+        if (amount.compareTo(remaining) != 0) {
+            throw BusinessException.badRequest("Số tiền phải đúng bằng tiền phạt còn lại: " + remaining.toPlainString());
+        }
+
+        FinePaymentDTO payment = new FinePaymentDTO();
+        payment.setBorrowingId(borrowingId);
+        payment.setAmount(amount);
+        payment.setStatus(PaymentStatus.COMPLETED);
+        payment.setNotes(notes);
+        finePaymentService.createPayment(payment);
     }
 
     private Date getWeekStart(int year, int week) {

@@ -9,8 +9,8 @@ public interface FinePaymentService {
     FinePaymentDTO getPaymentById(Integer id);
     List<FinePaymentDTO> getPaymentsByBorrowingId(Integer borrowingId);
     List<FinePaymentDTO> getPaymentsByStatus(FinePayment.PaymentStatus status);
-    boolean createPayment(FinePaymentDTO paymentDTO);
-    boolean updatePayment(Integer id, FinePaymentDTO paymentDTO);
-    boolean updatePaymentStatus(Integer id, FinePayment.PaymentStatus status);
-    boolean deletePayment(Integer id);
+    void createPayment(FinePaymentDTO paymentDTO);
+    void updatePayment(Integer id, FinePaymentDTO paymentDTO);
+    void updatePaymentStatus(Integer id, FinePayment.PaymentStatus status);
+    void deletePayment(Integer id);
 }
