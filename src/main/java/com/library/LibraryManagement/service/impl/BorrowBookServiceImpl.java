@@ -177,7 +177,7 @@ public class BorrowBookServiceImpl implements BorrowBookService {
     @Override
     public List<BorrowingDTO> getOverdueBorrowings() {
         Date today = new Date();
-        List<Borrowing> overdue = borrowingRepository.findByDueDateBeforeAndStatus(today, 0);
+        List<Borrowing> overdue = borrowingRepository.findOverdue(today);
         return overdue.stream()
                 .map(borrowingMapper::toDTO)
                 .collect(Collectors.toList());

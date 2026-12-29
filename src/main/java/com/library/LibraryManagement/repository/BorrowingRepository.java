@@ -19,7 +19,9 @@ public interface BorrowingRepository extends JpaRepository<Borrowing, Integer> {
     @Query("select b from borrowing b where b.id = :id")
     Optional<Borrowing> findByIdForUpdate(@Param("id") int id);
     
-    List<Borrowing> findByDueDateBeforeAndStatus(Date date, Integer status);
+    /** Overdue means past due and not returned, whether the status is 0 (borrowed) or 2 (overdue). */
+    @Query("select b from borrowing b where b.dueDate < :now and b.status <> 1")
+    List<Borrowing> findOverdue(@Param("now") Date now);
     
     long countByBorrowedAtBetween(Date startDate, Date endDate);
     List<Borrowing> findByBorrowedAtBetween(Date startDate, Date endDate);

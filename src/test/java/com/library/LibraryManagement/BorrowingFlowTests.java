@@ -8,6 +8,7 @@ import com.library.LibraryManagement.utils.JwtUtils;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -158,6 +159,19 @@ class BorrowingFlowTests {
         assertThat(concurrently(() -> giveBack(id, null, null)))
                 .containsExactlyInAnyOrder(200, 409, 409, 409, 409, 409, 409, 409);
         assertThat(stock()).isEqualTo(5);
+    }
+
+    // ---- overdue list
+
+    @ParameterizedTest
+    @CsvSource({"0, 10, true", "2, 10, true", "0, 0, false", "1, 10, false"})
+    void overdueListHasEveryLateUnreturnedBorrowing(int status, int daysLate, boolean listed) {
+        Borrowing borrowing = borrowing(borrowed(daysLate));
+        borrowing.setStatus(status);
+        borrowingRepository.save(borrowing);
+
+        String body = call(HttpMethod.GET, "/api/borrowings/overdue", null).getBody();
+        assertThat(body.contains("\"bookSeri\":\"" + book.getBookSeri() + "\"")).isEqualTo(listed);
     }
 
     // ---- fines
