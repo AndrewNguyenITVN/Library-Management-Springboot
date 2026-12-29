@@ -40,7 +40,7 @@ public class BookServiceImpl implements BookService {
     @Override
     public boolean addBook(MultipartFile file, String bookSeri, String nameBook, int categoryId, int stockQuantity,
                           String author, String publisher, Integer publishYear, String isbn, String description,
-                          String language, String edition, Integer pageCount) {
+                          String language, String edition, Integer pageCount, BigDecimal price) {
         boolean isInsertSuccess = false;
         try {
             String storedName = fileService.saveFile(file);
@@ -58,6 +58,7 @@ public class BookServiceImpl implements BookService {
                 book.setLanguage(language);
                 book.setEdition(edition);
                 book.setPageCount(pageCount);
+                book.setPrice(price);
                 book.setRating(BigDecimal.ZERO);
                 book.setTotalRatings(0);
                 
@@ -78,7 +79,7 @@ public class BookServiceImpl implements BookService {
     @Override
     public boolean editBook(int id, MultipartFile file, String bookSeri, String nameBook, int stockQuantity,
                           int categoryId, String author, String publisher, Integer publishYear, String isbn,
-                          String description, String language, String edition, Integer pageCount) {
+                          String description, String language, String edition, Integer pageCount, BigDecimal price) {
         boolean isEditSuccess = false;
         try {
             Book book = bookRepository.findById(id).orElse(null);
@@ -101,6 +102,10 @@ public class BookServiceImpl implements BookService {
                 book.setLanguage(language);
                 book.setEdition(edition);
                 book.setPageCount(pageCount);
+                // Clients that do not send a price yet must not erase the stored one
+                if (price != null) {
+                    book.setPrice(price);
+                }
                 
                 Category category = new Category();
                 category.setId(categoryId);
