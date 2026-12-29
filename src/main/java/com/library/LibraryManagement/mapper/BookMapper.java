@@ -22,6 +22,7 @@ public class BookMapper {
         bookDTO.setPublisher(book.getPublisher());
         bookDTO.setPublishYear(book.getPublishYear());
         bookDTO.setIsbn(book.getIsbn());
+        bookDTO.setPrice(book.getPrice());
         bookDTO.setDescription(book.getDescription());
         bookDTO.setLanguage(book.getLanguage());
         bookDTO.setEdition(book.getEdition());

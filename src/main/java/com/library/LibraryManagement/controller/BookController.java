@@ -46,7 +46,7 @@ public class BookController {
                 bookDTO.getCategoryId(), bookDTO.getStockQuantity(),
                 bookDTO.getAuthor(), bookDTO.getPublisher(), bookDTO.getPublishYear(), 
                 bookDTO.getIsbn(), bookDTO.getDescription(), bookDTO.getLanguage(), 
-                bookDTO.getEdition(), bookDTO.getPageCount());
+                bookDTO.getEdition(), bookDTO.getPageCount(), bookDTO.getPrice());
         responseData.setData(isSuccess);
         responseData.setSuccess(isSuccess);
         return new ResponseEntity<>(responseData, isSuccess ? HttpStatus.CREATED : HttpStatus.BAD_REQUEST);
@@ -71,7 +71,7 @@ public class BookController {
                 bookDTO.getStockQuantity(), bookDTO.getCategoryId(),
                 bookDTO.getAuthor(), bookDTO.getPublisher(), bookDTO.getPublishYear(), 
                 bookDTO.getIsbn(), bookDTO.getDescription(), bookDTO.getLanguage(), 
-                bookDTO.getEdition(), bookDTO.getPageCount());
+                bookDTO.getEdition(), bookDTO.getPageCount(), bookDTO.getPrice());
         
         ResponseData responseData = new ResponseData();
         responseData.setSuccess(isSuccess);
