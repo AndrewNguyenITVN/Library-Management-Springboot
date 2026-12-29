@@ -1,5 +1,6 @@
 package com.library.LibraryManagement.service.impl;
 
+import com.library.LibraryManagement.exception.InvalidFileException;
 import com.library.LibraryManagement.service.FileService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
@@ -39,13 +40,12 @@ public class FileServiceImpl implements FileService {
     @Override
     public String saveFile(MultipartFile file) {
         if (file == null || file.isEmpty()) {
-            return null;
+            throw new InvalidFileException("File ảnh không được để trống");
         }
         // The client controls the original name, so only its extension is used, and only if allowed
         String extension = StringUtils.getFilenameExtension(file.getOriginalFilename());
         if (extension == null || !ALLOWED_EXTENSIONS.contains(extension.toLowerCase(Locale.ROOT))) {
-            System.out.println("Error save: file type is not allowed");
-            return null;
+            throw new InvalidFileException("Chỉ chấp nhận file ảnh: jpg, jpeg, png, gif, webp");
         }
 
         init();

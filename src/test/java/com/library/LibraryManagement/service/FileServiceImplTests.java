@@ -1,5 +1,6 @@
 package com.library.LibraryManagement.service;
 
+import com.library.LibraryManagement.exception.InvalidFileException;
 import com.library.LibraryManagement.service.impl.FileServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -16,6 +17,7 @@ import java.util.List;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class FileServiceImplTests {
 
@@ -45,7 +47,7 @@ class FileServiceImplTests {
     @ParameterizedTest
     @ValueSource(strings = {"shell.jsp", "page.html", "image.svg", "cover.png.exe", "noextension", ""})
     void rejectsOtherFileTypes(String originalName) throws IOException {
-        assertThat(fileService.saveFile(upload(originalName))).isNull();
+        assertThatThrownBy(() -> fileService.saveFile(upload(originalName))).isInstanceOf(InvalidFileException.class);
         assertThat(allFiles()).isEmpty();
     }
 
@@ -58,7 +60,8 @@ class FileServiceImplTests {
 
     @Test
     void rejectsEmptyFile() {
-        assertThat(fileService.saveFile(new MockMultipartFile("file", "a.png", "image/png", new byte[0]))).isNull();
+        MockMultipartFile empty = new MockMultipartFile("file", "a.png", "image/png", new byte[0]);
+        assertThatThrownBy(() -> fileService.saveFile(empty)).isInstanceOf(InvalidFileException.class);
     }
 
     @Test
