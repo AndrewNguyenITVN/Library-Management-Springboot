@@ -1,0 +1,24 @@
+# Test-only configuration: in-memory H2, no real database, mail server or secrets
+spring:
+  datasource:
+    url: "jdbc:h2:mem:library;MODE=MySQL;NON_KEYWORDS=USER,ROW_NUMBER,POSITION;DB_CLOSE_DELAY=-1"
+    username: sa
+    password: ""
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+  mail:
+    host: smtp.example.com   # EmailServiceImpl skips sending for this host
+    port: 587
+    username: test
+    password: test
+
+jwt:
+  accessTokenSecret: dGVzdC1vbmx5LWFjY2Vzcy1zZWNyZXQtZG8tbm90LXVzZS1lbHNld2hlcmU=
+  refreshTokenSecret: dGVzdC1vbmx5LXJlZnJlc2gtc2VjcmV0LWRvLW5vdC11c2UtZWxzZXdoZXJl
+  accessTokenExpiration: 900000
+  refreshTokenExpiration: 604800000
+
+FileUpload:
+  rootPath: target/test-uploads
