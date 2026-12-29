@@ -171,6 +171,13 @@ public class Borrowing {
         this.finePaid = finePaid;
     }
 
+    /** Overdue fine plus damage fine. */
+    public BigDecimal getTotalFine() {
+        BigDecimal overdue = fineAmount != null ? fineAmount : BigDecimal.ZERO;
+        BigDecimal damage = damageFine != null ? damageFine : BigDecimal.ZERO;
+        return overdue.add(damage);
+    }
+
     public DamageStatus getDamageStatus() {
         return damageStatus;
     }
