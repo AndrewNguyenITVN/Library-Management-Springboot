@@ -5,6 +5,8 @@ import com.library.LibraryManagement.repository.UserRepository;
 import com.library.LibraryManagement.utils.JwtUtils;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.client.TestRestTemplate;
@@ -61,6 +63,35 @@ class AuthorizationTests {
                 Map.of("username", "admin", "password", PASSWORD), null);
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).contains("\"role\":\"admin\"");
+    }
+
+    @Test
+    void adminCanRegister() {
+        assertThat(register("admin").getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(userRepository.findByusername("newuser")).isNotNull();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/api/books", "/api/borrowings", "/api/readers", "/api/categories", "/api/fine-payments"})
+    void listEndpointsRequireLoginAndAllowBothRoles(String url) {
+        assertThat(call(HttpMethod.GET, url, null, "admin").getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(call(HttpMethod.GET, url, null, "staff").getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(call(HttpMethod.GET, url, null, null).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+    }
+
+    @Test
+    void onlyAdminCanCreateCategory() {
+        Map<String, String> category = Map.of("nameCate", "Test category");
+        assertThat(call(HttpMethod.POST, "/api/categories", category, "staff").getStatusCode())
+                .isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(call(HttpMethod.POST, "/api/categories", category, "admin").getStatusCode())
+                .isEqualTo(HttpStatus.CREATED);
+    }
+
+    @Test
+    void invalidInputReturns400InsteadOf403() {
+        assertThat(call(HttpMethod.POST, "/api/auth/login", Map.of("username", "", "password", ""), null)
+                .getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
     }
 
     private ResponseEntity<String> register(String as) {
