@@ -10,6 +10,7 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
 import java.util.Collections;
+import java.util.Locale;
 
 @Service
 public class CustomUserDetailService implements UserDetailsService {
@@ -24,10 +25,13 @@ public class CustomUserDetailService implements UserDetailsService {
             throw new UsernameNotFoundException("User not found with username: " + username);
         }
 
+        // The Role enum is lowercase to match the DB, while @PreAuthorize expects ROLE_ADMIN / ROLE_STAFF
+        String authority = "ROLE_" + user.getRole().name().toUpperCase(Locale.ROOT);
+
         return new org.springframework.security.core.userdetails.User(
                 user.getUsername(),
                 user.getPassword(),
-                Collections.singletonList(new SimpleGrantedAuthority("ROLE_" + user.getRole().name()))
+                Collections.singletonList(new SimpleGrantedAuthority(authority))
         );
     }
 } 

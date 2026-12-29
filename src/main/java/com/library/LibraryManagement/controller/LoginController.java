@@ -17,6 +17,7 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Locale;
 import java.util.Map;
 
 @RestController
@@ -49,7 +50,8 @@ public class LoginController {
                     .map(GrantedAuthority::getAuthority)
                     .findFirst()
                     .orElse("")
-                    .replace("ROLE_", "");
+                    .replace("ROLE_", "")
+                    .toLowerCase(Locale.ROOT);
 
             String accessToken = jwtUtils.generateAccessToken(loginRequest.getUsername(), role);
             String refreshToken = jwtUtils.generateRefreshToken(loginRequest.getUsername());
