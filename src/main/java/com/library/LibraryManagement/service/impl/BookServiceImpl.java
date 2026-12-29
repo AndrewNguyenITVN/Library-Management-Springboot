@@ -3,6 +3,7 @@ package com.library.LibraryManagement.service.impl;
 import com.library.LibraryManagement.dto.BookDTO;
 import com.library.LibraryManagement.entity.Book;
 import com.library.LibraryManagement.entity.Category;
+import com.library.LibraryManagement.exception.InvalidFileException;
 import com.library.LibraryManagement.mapper.BookMapper;
 import com.library.LibraryManagement.repository.BookRepository;
 import com.library.LibraryManagement.service.BookService;
@@ -42,10 +43,10 @@ public class BookServiceImpl implements BookService {
                           String language, String edition, Integer pageCount) {
         boolean isInsertSuccess = false;
         try {
-            boolean isSave = fileService.saveFile(file);
-            if (isSave) {
+            String storedName = fileService.saveFile(file);
+            if (storedName != null) {
                 Book book = new Book();
-                book.setImageUrl(file.getOriginalFilename());
+                book.setImageUrl(storedName);
                 book.setBookSeri(bookSeri);
                 book.setNameBook(nameBook);
                 book.setStockQuantity(stockQuantity);
@@ -66,6 +67,8 @@ public class BookServiceImpl implements BookService {
                 bookRepository.save(book);
                 isInsertSuccess = true;
             }
+        } catch (InvalidFileException e) {
+            throw e;
         } catch (Exception e) {
             System.out.println("Lỗi tạo sách: " + e.getMessage());
         }
@@ -81,10 +84,11 @@ public class BookServiceImpl implements BookService {
             Book book = bookRepository.findById(id).orElse(null);
             if (book != null) {
                 if (file != null && !file.isEmpty()) {
-                    boolean isSaved = fileService.saveFile(file);
-                    if (isSaved) {
-                        book.setImageUrl(file.getOriginalFilename());
+                    String storedName = fileService.saveFile(file);
+                    if (storedName == null) {
+                        return false;
                     }
+                    book.setImageUrl(storedName);
                 }
                 book.setNameBook(nameBook);
                 book.setStockQuantity(stockQuantity);
@@ -105,6 +109,8 @@ public class BookServiceImpl implements BookService {
                 bookRepository.save(book);
                 isEditSuccess = true;
             }
+        } catch (InvalidFileException e) {
+            throw e;
         } catch (Exception e) {
             System.out.println("Lỗi khi cập nhật sách: " + e.getMessage());
         }

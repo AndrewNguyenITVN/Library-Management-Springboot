@@ -1,6 +1,7 @@
 package com.library.LibraryManagement.controller;
 
 import com.library.LibraryManagement.dto.BookDTO;
+import com.library.LibraryManagement.exception.InvalidFileException;
 import com.library.LibraryManagement.payload.ResponseData;
 import com.library.LibraryManagement.service.BookService;
 import com.library.LibraryManagement.service.FileService;
@@ -104,5 +105,14 @@ public class BookController {
             responseData.setSuccess(false);
         }
         return new ResponseEntity<>(responseData, HttpStatus.OK);
+    }
+
+    @ExceptionHandler(InvalidFileException.class)
+    public ResponseEntity<?> handleInvalidFile(InvalidFileException e) {
+        ResponseData responseData = new ResponseData();
+        responseData.setStatus(HttpStatus.BAD_REQUEST.value());
+        responseData.setSuccess(false);
+        responseData.setDesc(e.getMessage());
+        return new ResponseEntity<>(responseData, HttpStatus.BAD_REQUEST);
     }
 }
