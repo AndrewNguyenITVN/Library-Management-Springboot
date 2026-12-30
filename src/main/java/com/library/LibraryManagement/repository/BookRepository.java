@@ -1,15 +1,15 @@
 package com.library.LibraryManagement.repository;
 
 import com.library.LibraryManagement.entity.Book;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import java.util.List;
-
 public interface BookRepository extends JpaRepository<Book, Integer> {
-    List<Book> findByNameBookContainingIgnoreCase(String bookName);
+    Page<Book> findByNameBookContainingIgnoreCase(String bookName, Pageable pageable);
     Book findByBookSeri(String bookSeri);
 
     /** Takes one copy in a single statement, so concurrent requests cannot lend the same copy. Returns 0 if none is left. */

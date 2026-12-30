@@ -4,6 +4,7 @@ import com.library.LibraryManagement.dto.FinePaymentDTO;
 import com.library.LibraryManagement.entity.FinePayment;
 import com.library.LibraryManagement.payload.ResponseData;
 import com.library.LibraryManagement.service.FinePaymentService;
+import com.library.LibraryManagement.utils.PageRequests;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -21,12 +22,12 @@ public class FinePaymentController {
 
     @PreAuthorize("hasAnyRole('ADMIN', 'STAFF')")
     @GetMapping
-    public ResponseEntity<?> getAllPayments() {
+    public ResponseEntity<?> getAllPayments(@RequestParam(defaultValue = PageRequests.DEFAULT_PAGE) int page,
+                                            @RequestParam(defaultValue = PageRequests.DEFAULT_SIZE) int size) {
         ResponseData responseData = new ResponseData();
-        List<FinePaymentDTO> payments = finePaymentService.getAllPayments();
         responseData.setSuccess(true);
         responseData.setDesc("Lấy danh sách thanh toán thành công");
-        responseData.setData(payments);
+        responseData.setPage(finePaymentService.getAllPayments(PageRequests.of(page, size)));
         return new ResponseEntity<>(responseData, HttpStatus.OK);
     }
 
@@ -59,12 +60,13 @@ public class FinePaymentController {
 
     @PreAuthorize("hasAnyRole('ADMIN', 'STAFF')")
     @GetMapping("/status/{status}")
-    public ResponseEntity<?> getPaymentsByStatus(@PathVariable FinePayment.PaymentStatus status) {
+    public ResponseEntity<?> getPaymentsByStatus(@PathVariable FinePayment.PaymentStatus status,
+                                                 @RequestParam(defaultValue = PageRequests.DEFAULT_PAGE) int page,
+                                                 @RequestParam(defaultValue = PageRequests.DEFAULT_SIZE) int size) {
         ResponseData responseData = new ResponseData();
-        List<FinePaymentDTO> payments = finePaymentService.getPaymentsByStatus(status);
         responseData.setSuccess(true);
         responseData.setDesc("Lấy danh sách thanh toán theo trạng thái thành công");
-        responseData.setData(payments);
+        responseData.setPage(finePaymentService.getPaymentsByStatus(status, PageRequests.of(page, size)));
         return new ResponseEntity<>(responseData, HttpStatus.OK);
     }
 

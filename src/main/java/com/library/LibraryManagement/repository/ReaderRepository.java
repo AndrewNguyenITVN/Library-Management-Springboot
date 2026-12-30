@@ -1,17 +1,17 @@
 package com.library.LibraryManagement.repository;
 
 import com.library.LibraryManagement.entity.Reader;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import java.util.List;
-
 public interface ReaderRepository extends JpaRepository<Reader, Integer> {
     boolean existsByIdentityCard(String identityCard);
     //List<Reader> getAllReaders();
-    List<Reader> findByNameReaderContainingIgnoreCase(String nameReader);
+    Page<Reader> findByNameReaderContainingIgnoreCase(String nameReader, Pageable pageable);
     Reader findByIdentityCard(String identityCard);
 
     @Modifying

@@ -4,6 +4,7 @@ import com.library.LibraryManagement.dto.BorrowingDTO;
 import com.library.LibraryManagement.entity.Borrowing.DamageStatus;
 import com.library.LibraryManagement.payload.ResponseData;
 import com.library.LibraryManagement.service.BorrowBookService;
+import com.library.LibraryManagement.utils.PageRequests;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -51,34 +52,35 @@ public class BorrowingController {
 
     @PreAuthorize("hasAnyRole('ADMIN', 'STAFF')")
     @GetMapping
-    public ResponseEntity<?> getAll() {
+    public ResponseEntity<?> getAll(@RequestParam(defaultValue = PageRequests.DEFAULT_PAGE) int page,
+                                    @RequestParam(defaultValue = PageRequests.DEFAULT_SIZE) int size) {
         ResponseData resp = new ResponseData();
-        List<BorrowingDTO> list = borrowBookService.getAllBorrowings();
         resp.setSuccess(true);
-        resp.setData(list);
         resp.setDesc("Danh sách mượn trả");
+        resp.setPage(borrowBookService.getAllBorrowings(PageRequests.of(page, size)));
         return new ResponseEntity<>(resp, HttpStatus.OK);
     }
 
     @PreAuthorize("hasAnyRole('ADMIN', 'STAFF')")
     @GetMapping("/search-by-reader")
-    public ResponseEntity<?> getBorrowingsByIdentityCard(@RequestParam String identityCard) {
+    public ResponseEntity<?> getBorrowingsByIdentityCard(@RequestParam String identityCard,
+                                                         @RequestParam(defaultValue = PageRequests.DEFAULT_PAGE) int page,
+                                                         @RequestParam(defaultValue = PageRequests.DEFAULT_SIZE) int size) {
         ResponseData resp = new ResponseData();
-        List<BorrowingDTO> list = borrowBookService.getBorrowingsByIdentityCard(identityCard);
         resp.setSuccess(true);
-        resp.setData(list);
         resp.setDesc("Danh sách mượn trả của độc giả");
+        resp.setPage(borrowBookService.getBorrowingsByIdentityCard(identityCard, PageRequests.of(page, size)));
         return new ResponseEntity<>(resp, HttpStatus.OK);
     }
 
     @PreAuthorize("hasAnyRole('ADMIN', 'STAFF')")
     @GetMapping("/overdue")
-    public ResponseEntity<?> getOverdueBorrowings() {
+    public ResponseEntity<?> getOverdueBorrowings(@RequestParam(defaultValue = PageRequests.DEFAULT_PAGE) int page,
+                                                  @RequestParam(defaultValue = PageRequests.DEFAULT_SIZE) int size) {
         ResponseData resp = new ResponseData();
-        List<BorrowingDTO> list = borrowBookService.getOverdueBorrowings();
         resp.setSuccess(true);
-        resp.setData(list);
         resp.setDesc("Danh sách mượn quá hạn");
+        resp.setPage(borrowBookService.getOverdueBorrowings(PageRequests.of(page, size)));
         return new ResponseEntity<>(resp, HttpStatus.OK);
     }
 

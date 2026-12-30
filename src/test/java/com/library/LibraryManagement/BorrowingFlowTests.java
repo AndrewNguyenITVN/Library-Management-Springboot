@@ -170,7 +170,7 @@ class BorrowingFlowTests {
         borrowing.setStatus(status);
         borrowingRepository.save(borrowing);
 
-        String body = call(HttpMethod.GET, "/api/borrowings/overdue", null).getBody();
+        String body = call(HttpMethod.GET, "/api/borrowings/overdue?size=100", null).getBody();
         assertThat(body.contains("\"bookSeri\":\"" + book.getBookSeri() + "\"")).isEqualTo(listed);
     }
 
