@@ -13,6 +13,7 @@ public class CategoryMapper {
         }
 
         CategoryDTO categoryDTO = new CategoryDTO();
+        categoryDTO.setId(category.getId());
         categoryDTO.setNameCate(category.getNameCate());
         return categoryDTO;
     }
