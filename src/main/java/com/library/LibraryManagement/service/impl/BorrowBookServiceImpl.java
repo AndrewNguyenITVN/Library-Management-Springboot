@@ -18,6 +18,8 @@ import com.library.LibraryManagement.service.BorrowBookService;
 import com.library.LibraryManagement.service.EmailService;
 import com.library.LibraryManagement.service.FinePaymentService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -159,28 +161,18 @@ public class BorrowBookServiceImpl implements BorrowBookService {
     }
 
     @Override
-    public List<BorrowingDTO> getAllBorrowings() {
-        List<Borrowing> borrowingList = borrowingRepository.findAll();
-        return borrowingList.stream()
-                .map(borrowingMapper::toDTO)
-                .collect(Collectors.toList());
+    public Page<BorrowingDTO> getAllBorrowings(Pageable pageable) {
+        return borrowingRepository.findAll(pageable).map(borrowingMapper::toDTO);
     }
 
     @Override
-    public List<BorrowingDTO> getBorrowingsByIdentityCard(String identityCard) {
-        List<Borrowing> borrowingList = borrowingRepository.findByIdentityCard(identityCard);
-        return borrowingList.stream()
-                .map(borrowingMapper::toDTO)
-                .collect(Collectors.toList());
+    public Page<BorrowingDTO> getBorrowingsByIdentityCard(String identityCard, Pageable pageable) {
+        return borrowingRepository.findByIdentityCard(identityCard, pageable).map(borrowingMapper::toDTO);
     }
 
     @Override
-    public List<BorrowingDTO> getOverdueBorrowings() {
-        Date today = new Date();
-        List<Borrowing> overdue = borrowingRepository.findOverdue(today);
-        return overdue.stream()
-                .map(borrowingMapper::toDTO)
-                .collect(Collectors.toList());
+    public Page<BorrowingDTO> getOverdueBorrowings(Pageable pageable) {
+        return borrowingRepository.findOverdue(new Date(), pageable).map(borrowingMapper::toDTO);
     }
 
     @Override

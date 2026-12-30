@@ -5,6 +5,7 @@ import com.library.LibraryManagement.entity.Reader.CardType;
 import com.library.LibraryManagement.entity.Reader.ReaderStatus;
 import com.library.LibraryManagement.payload.ResponseData;
 import com.library.LibraryManagement.service.ReaderService;
+import com.library.LibraryManagement.utils.PageRequests;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -44,21 +45,24 @@ public class ReaderController {
 
     @PreAuthorize("hasAnyRole('ADMIN', 'STAFF')")
     @GetMapping
-    public ResponseEntity<?> getAllReaders() {
+    public ResponseEntity<?> getAllReaders(@RequestParam(defaultValue = PageRequests.DEFAULT_PAGE) int page,
+                                           @RequestParam(defaultValue = PageRequests.DEFAULT_SIZE) int size) {
         ResponseData responseData = new ResponseData();
         responseData.setSuccess(true);
         responseData.setDesc("Lấy danh sách người đọc thành công");
-        responseData.setData(readerService.getAllReaders());
+        responseData.setPage(readerService.getAllReaders(PageRequests.of(page, size)));
         return new ResponseEntity<>(responseData, HttpStatus.OK);
     }
 
     @PreAuthorize("hasAnyRole('ADMIN', 'STAFF')")
     @GetMapping("/search")
-    public ResponseEntity<?> searchReader(@RequestParam String nameReader) {
+    public ResponseEntity<?> searchReader(@RequestParam String nameReader,
+                                          @RequestParam(defaultValue = PageRequests.DEFAULT_PAGE) int page,
+                                          @RequestParam(defaultValue = PageRequests.DEFAULT_SIZE) int size) {
         ResponseData responseData = new ResponseData();
-        responseData.setData(readerService.searchReaderByName(nameReader));
         responseData.setSuccess(true);
         responseData.setDesc("Lấy danh sách người đọc thành công");
+        responseData.setPage(readerService.searchReaderByName(nameReader, PageRequests.of(page, size)));
         return new ResponseEntity<>(responseData, HttpStatus.OK);
     }
 

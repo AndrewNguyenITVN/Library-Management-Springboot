@@ -5,6 +5,7 @@ import com.library.LibraryManagement.exception.InvalidFileException;
 import com.library.LibraryManagement.payload.ResponseData;
 import com.library.LibraryManagement.service.BookService;
 import com.library.LibraryManagement.service.FileService;
+import com.library.LibraryManagement.utils.PageRequests;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -13,8 +14,6 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
-
-import java.util.List;
 
 @RestController
 @CrossOrigin
@@ -29,11 +28,12 @@ public class BookController {
 
     @PreAuthorize("hasAnyRole('ADMIN', 'STAFF')")
     @GetMapping
-    public ResponseEntity<?> showListOfBooks() {
+    public ResponseEntity<?> showListOfBooks(@RequestParam(defaultValue = PageRequests.DEFAULT_PAGE) int page,
+                                             @RequestParam(defaultValue = PageRequests.DEFAULT_SIZE) int size) {
         ResponseData responseData = new ResponseData();
         responseData.setSuccess(true);
         responseData.setDesc("Lấy danh sách sách thành công");
-        responseData.setData(bookService.getAllBook());
+        responseData.setPage(bookService.getAllBook(PageRequests.of(page, size)));
         return new ResponseEntity<>(responseData, HttpStatus.OK);
     }
 
@@ -84,15 +84,12 @@ public class BookController {
 
     @PreAuthorize("hasAnyRole('ADMIN', 'STAFF')")
     @GetMapping("/search")
-    public ResponseEntity<?> searchBooks(@RequestParam String bookName) {
+    public ResponseEntity<?> searchBooks(@RequestParam String bookName,
+                                         @RequestParam(defaultValue = PageRequests.DEFAULT_PAGE) int page,
+                                         @RequestParam(defaultValue = PageRequests.DEFAULT_SIZE) int size) {
         ResponseData responseData = new ResponseData();
-        try {
-            List<BookDTO> result = bookService.searchBook(bookName);
-            responseData.setData(result);
-            responseData.setSuccess(true);
-        } catch (Exception e) {
-            responseData.setSuccess(false);
-        }
+        responseData.setSuccess(true);
+        responseData.setPage(bookService.searchBook(bookName, PageRequests.of(page, size)));
         return new ResponseEntity<>(responseData, HttpStatus.OK);
     }
 

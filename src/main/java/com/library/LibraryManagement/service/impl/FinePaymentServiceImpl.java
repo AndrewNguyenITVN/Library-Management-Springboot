@@ -10,6 +10,8 @@ import com.library.LibraryManagement.repository.BorrowingRepository;
 import com.library.LibraryManagement.repository.FinePaymentRepository;
 import com.library.LibraryManagement.service.FinePaymentService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,9 +38,8 @@ public class FinePaymentServiceImpl implements FinePaymentService {
     private FinePaymentMapper finePaymentMapper;
 
     @Override
-    public List<FinePaymentDTO> getAllPayments() {
-        List<FinePayment> payments = finePaymentRepository.findAll();
-        return convertToDTOList(payments);
+    public Page<FinePaymentDTO> getAllPayments(Pageable pageable) {
+        return finePaymentRepository.findAll(pageable).map(finePaymentMapper::toDTO);
     }
 
     @Override
@@ -54,9 +55,8 @@ public class FinePaymentServiceImpl implements FinePaymentService {
     }
 
     @Override
-    public List<FinePaymentDTO> getPaymentsByStatus(PaymentStatus status) {
-        List<FinePayment> payments = finePaymentRepository.findByStatus(status);
-        return convertToDTOList(payments);
+    public Page<FinePaymentDTO> getPaymentsByStatus(PaymentStatus status, Pageable pageable) {
+        return finePaymentRepository.findByStatus(status, pageable).map(finePaymentMapper::toDTO);
     }
 
     @Override

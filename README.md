@@ -137,6 +137,21 @@ Maven is not required, because the project includes the Maven Wrapper.
    ```
    The API will be available at `http://localhost:8080`.
 
+## Pagination
+
+List endpoints for books, readers, borrowings and fine payments accept `page` (from 0, default 0) and `size` (1 to 100, default 20).
+`data` holds the items of the requested page and `pagination` describes the full list:
+
+```json
+{
+  "success": true,
+  "data": [],
+  "pagination": { "page": 0, "size": 20, "totalElements": 45, "totalPages": 3 }
+}
+```
+
+Categories, the payments of a single borrowing, and borrowing statistics are returned in full.
+
 ## Security Configuration
 
 The application uses a custom JWT filter to intercept requests.

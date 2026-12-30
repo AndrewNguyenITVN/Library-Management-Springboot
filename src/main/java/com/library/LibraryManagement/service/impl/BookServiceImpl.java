@@ -11,13 +11,13 @@ import com.library.LibraryManagement.repository.CategoryRepository;
 import com.library.LibraryManagement.service.BookService;
 import com.library.LibraryManagement.service.FileService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.List;
 
 @Service
 public class BookServiceImpl implements BookService {
@@ -37,13 +37,8 @@ public class BookServiceImpl implements BookService {
     BookMapper bookMapper;
 
     @Override
-    public List<BookDTO> getAllBook() {
-        List<Book> bookList = bookRepository.findAll();
-        List<BookDTO> bookDTOList = new ArrayList<>();
-        for (Book book : bookList) {
-            bookDTOList.add(bookMapper.toDTO(book));
-        }
-        return bookDTOList;
+    public Page<BookDTO> getAllBook(Pageable pageable) {
+        return bookRepository.findAll(pageable).map(bookMapper::toDTO);
     }
 
     @Override
@@ -142,14 +137,8 @@ public class BookServiceImpl implements BookService {
     }
 
     @Override
-    public List<BookDTO> searchBook(String bookName) {
-        List<Book> bookList = bookRepository.findByNameBookContainingIgnoreCase(bookName);
-        List<BookDTO> bookDTOList = new ArrayList<>();
-
-        for (Book book : bookList) {
-            bookDTOList.add(bookMapper.toDTO(book));
-        }
-        return bookDTOList;
+    public Page<BookDTO> searchBook(String bookName, Pageable pageable) {
+        return bookRepository.findByNameBookContainingIgnoreCase(bookName, pageable).map(bookMapper::toDTO);
     }
 
     @Override

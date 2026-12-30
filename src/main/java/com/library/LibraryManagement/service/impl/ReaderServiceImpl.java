@@ -9,6 +9,8 @@ import com.library.LibraryManagement.mapper.ReaderMapper;
 import com.library.LibraryManagement.repository.ReaderRepository;
 import com.library.LibraryManagement.service.ReaderService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -16,8 +18,6 @@ import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.ArrayList;
-import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 public class ReaderServiceImpl implements ReaderService {
@@ -54,19 +54,13 @@ public class ReaderServiceImpl implements ReaderService {
     }
 
     @Override
-    public List<ReaderDTO> getAllReaders() {
-        List<Reader> readerList = readerRepository.findAll();
-        return readerList.stream()
-                .map(readerMapper::toDTO)
-                .collect(Collectors.toList());
+    public Page<ReaderDTO> getAllReaders(Pageable pageable) {
+        return readerRepository.findAll(pageable).map(readerMapper::toDTO);
     }
 
     @Override
-    public List<ReaderDTO> searchReaderByName(String name) {
-        List<Reader> readers = readerRepository.findByNameReaderContainingIgnoreCase(name);
-        return readers.stream()
-                .map(readerMapper::toDTO)
-                .collect(Collectors.toList());
+    public Page<ReaderDTO> searchReaderByName(String name, Pageable pageable) {
+        return readerRepository.findByNameReaderContainingIgnoreCase(name, pageable).map(readerMapper::toDTO);
     }
 
     @Override
