@@ -6,9 +6,9 @@ import com.library.LibraryManagement.entity.Reader;
 import java.util.List;
 
 public interface ReaderService {
-    boolean insertReader(String fullName, String idCard, String phone, String email, String address,
+    void insertReader(String fullName, String idCard, String phone, String email, String address,
                          String dateOfBirth, Reader.CardType cardType, String cardExpiryDate);
-    boolean updateReader(int id, String nameReader, String phone, String email, String address,
+    void updateReader(int id, String nameReader, String phone, String email, String address,
                          String dateOfBirth, Reader.CardType cardType, String cardExpiryDate, Reader.ReaderStatus status);
     List<ReaderDTO> getAllReaders();
     List<ReaderDTO> searchReaderByName(String name);

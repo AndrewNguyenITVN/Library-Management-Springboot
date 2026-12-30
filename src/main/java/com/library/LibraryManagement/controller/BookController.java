@@ -42,24 +42,26 @@ public class BookController {
     public ResponseEntity<?> addBooks(@RequestParam MultipartFile file,
                                     @Valid @ModelAttribute BookDTO bookDTO) {
         ResponseData responseData = new ResponseData();
-        boolean isSuccess = bookService.addBook(file, bookDTO.getBookSeri(), bookDTO.getNameBook(), 
+        bookService.addBook(file, bookDTO.getBookSeri(), bookDTO.getNameBook(), 
                 bookDTO.getCategoryId(), bookDTO.getStockQuantity(),
                 bookDTO.getAuthor(), bookDTO.getPublisher(), bookDTO.getPublishYear(), 
                 bookDTO.getIsbn(), bookDTO.getDescription(), bookDTO.getLanguage(), 
                 bookDTO.getEdition(), bookDTO.getPageCount(), bookDTO.getPrice());
-        responseData.setData(isSuccess);
-        responseData.setSuccess(isSuccess);
-        return new ResponseEntity<>(responseData, isSuccess ? HttpStatus.CREATED : HttpStatus.BAD_REQUEST);
+        responseData.setData(true);
+        responseData.setSuccess(true);
+        responseData.setDesc("Thêm sách thành công");
+        return new ResponseEntity<>(responseData, HttpStatus.CREATED);
     }
 
     @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
     public ResponseEntity<?> deleteBookFromList(@PathVariable int id) {
         ResponseData responseData = new ResponseData();
-        boolean isSuccess = bookService.delBook(id);
-        responseData.setSuccess(isSuccess);
-        responseData.setData(isSuccess);
-        return new ResponseEntity<>(responseData, isSuccess ? HttpStatus.OK : HttpStatus.NOT_FOUND);
+        bookService.delBook(id);
+        responseData.setSuccess(true);
+        responseData.setData(true);
+        responseData.setDesc("Xóa sách thành công");
+        return new ResponseEntity<>(responseData, HttpStatus.OK);
     }
 
     @PreAuthorize("hasRole('ADMIN')")
@@ -67,16 +69,17 @@ public class BookController {
     public ResponseEntity<?> updateBook(@PathVariable int id,
                                       @RequestParam("file") MultipartFile file,
                                       @Valid @ModelAttribute BookDTO bookDTO) {
-        boolean isSuccess = bookService.editBook(id, file, bookDTO.getBookSeri(), bookDTO.getNameBook(), 
+        bookService.editBook(id, file, bookDTO.getBookSeri(), bookDTO.getNameBook(), 
                 bookDTO.getStockQuantity(), bookDTO.getCategoryId(),
                 bookDTO.getAuthor(), bookDTO.getPublisher(), bookDTO.getPublishYear(), 
                 bookDTO.getIsbn(), bookDTO.getDescription(), bookDTO.getLanguage(), 
                 bookDTO.getEdition(), bookDTO.getPageCount(), bookDTO.getPrice());
         
         ResponseData responseData = new ResponseData();
-        responseData.setSuccess(isSuccess);
-        responseData.setData(isSuccess);
-        return new ResponseEntity<>(responseData, isSuccess ? HttpStatus.OK : HttpStatus.NOT_FOUND);
+        responseData.setSuccess(true);
+        responseData.setData(true);
+        responseData.setDesc("Cập nhật sách thành công");
+        return new ResponseEntity<>(responseData, HttpStatus.OK);
     }
 
     @PreAuthorize("hasAnyRole('ADMIN', 'STAFF')")
@@ -97,13 +100,8 @@ public class BookController {
     @GetMapping("/search-by-seri")
     public ResponseEntity<?> searchBookByBookSeri(@RequestParam String bookSeri) {
         ResponseData responseData = new ResponseData();
-        try {
-            BookDTO result = bookService.searchBookByBookSeri(bookSeri);
-            responseData.setData(result);
-            responseData.setSuccess(true);
-        } catch (Exception e) {
-            responseData.setSuccess(false);
-        }
+        responseData.setData(bookService.searchBookByBookSeri(bookSeri));
+        responseData.setSuccess(true);
         return new ResponseEntity<>(responseData, HttpStatus.OK);
     }
 

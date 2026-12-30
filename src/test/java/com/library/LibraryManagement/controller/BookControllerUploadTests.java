@@ -1,7 +1,10 @@
 package com.library.LibraryManagement.controller;
 
 import com.library.LibraryManagement.entity.Book;
+import com.library.LibraryManagement.entity.Category;
+import com.library.LibraryManagement.exception.GlobalExceptionHandler;
 import com.library.LibraryManagement.repository.BookRepository;
+import com.library.LibraryManagement.repository.CategoryRepository;
 import com.library.LibraryManagement.service.impl.BookServiceImpl;
 import com.library.LibraryManagement.service.impl.FileServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
@@ -43,9 +46,12 @@ class BookControllerUploadTests {
         BookServiceImpl bookService = new BookServiceImpl();
         ReflectionTestUtils.setField(bookService, "bookRepository", bookRepository);
         ReflectionTestUtils.setField(bookService, "fileService", fileService);
+        CategoryRepository categoryRepository = mock(CategoryRepository.class);
+        when(categoryRepository.findById(1)).thenReturn(Optional.of(new Category()));
+        ReflectionTestUtils.setField(bookService, "categoryRepository", categoryRepository);
         BookController controller = new BookController();
         ReflectionTestUtils.setField(controller, "bookService", bookService);
-        mvc = MockMvcBuilders.standaloneSetup(controller).build();
+        mvc = MockMvcBuilders.standaloneSetup(controller).setControllerAdvice(new GlobalExceptionHandler()).build();
 
         book.setImageUrl("old.png");
         when(bookRepository.findById(1)).thenReturn(Optional.of(book));
