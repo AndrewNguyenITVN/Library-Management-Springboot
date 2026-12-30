@@ -31,4 +31,7 @@ public interface BorrowingRepository extends JpaRepository<Borrowing, Integer> {
     
     long countByBorrowedAtBetween(Date startDate, Date endDate);
     List<Borrowing> findByBorrowedAtBetween(Date startDate, Date endDate);
+
+    @Query("select count(b) > 0 from borrowing b where b.bookId.id = :bookId")
+    boolean existsByBook(@Param("bookId") int bookId);
 }

@@ -11,6 +11,10 @@ import org.springframework.data.repository.query.Param;
 public interface BookRepository extends JpaRepository<Book, Integer> {
     Page<Book> findByNameBookContainingIgnoreCase(String bookName, Pageable pageable);
     Book findByBookSeri(String bookSeri);
+    boolean existsByIsbn(String isbn);
+    boolean existsByBookSeriAndIdNot(String bookSeri, int id);
+    boolean existsByIsbnAndIdNot(String isbn, int id);
+    boolean existsByBookSeri(String bookSeri);
 
     /** Takes one copy in a single statement, so concurrent requests cannot lend the same copy. Returns 0 if none is left. */
     @Modifying

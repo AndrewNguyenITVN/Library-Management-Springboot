@@ -34,11 +34,12 @@ public class ReaderController {
         String dob = readerDTO.getDateOfBirth() != null ? sdf.format(readerDTO.getDateOfBirth()) : null;
         String expiry = readerDTO.getCardExpiryDate() != null ? sdf.format(readerDTO.getCardExpiryDate()) : null;
         
-        boolean success = readerService.insertReader(readerDTO.getNameReader(), readerDTO.getIdentityCard(), 
+        readerService.insertReader(readerDTO.getNameReader(), readerDTO.getIdentityCard(), 
                 readerDTO.getPhone(), readerDTO.getEmail(), readerDTO.getAddress(),
                 dob, readerDTO.getCardType(), expiry);
         responseData.setSuccess(true);
-        responseData.setData(success);
+        responseData.setData(true);
+        responseData.setDesc("Thêm độc giả thành công");
         return new ResponseEntity<>(responseData, HttpStatus.CREATED);
     }
 
@@ -85,11 +86,12 @@ public class ReaderController {
         String dob = readerDTO.getDateOfBirth() != null ? sdf.format(readerDTO.getDateOfBirth()) : null;
         String expiry = readerDTO.getCardExpiryDate() != null ? sdf.format(readerDTO.getCardExpiryDate()) : null;
 
-        boolean success = readerService.updateReader(id, readerDTO.getNameReader(), readerDTO.getPhone(), 
+        readerService.updateReader(id, readerDTO.getNameReader(), readerDTO.getPhone(), 
                 readerDTO.getEmail(), readerDTO.getAddress(),
                 dob, readerDTO.getCardType(), expiry, readerDTO.getStatus());
-        responseData.setSuccess(success);
-        responseData.setData(success);
+        responseData.setSuccess(true);
+        responseData.setData(true);
+        responseData.setDesc("Cập nhật độc giả thành công");
         return new ResponseEntity<>(responseData, HttpStatus.OK);
     }
 

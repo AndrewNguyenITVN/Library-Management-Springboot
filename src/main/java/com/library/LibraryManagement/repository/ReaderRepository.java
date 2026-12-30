@@ -10,6 +10,10 @@ import org.springframework.data.repository.query.Param;
 
 public interface ReaderRepository extends JpaRepository<Reader, Integer> {
     boolean existsByIdentityCard(String identityCard);
+    boolean existsByPhone(String phone);
+    boolean existsByEmail(String email);
+    boolean existsByPhoneAndIdNot(String phone, int id);
+    boolean existsByEmailAndIdNot(String email, int id);
     //List<Reader> getAllReaders();
     Page<Reader> findByNameReaderContainingIgnoreCase(String nameReader, Pageable pageable);
     Reader findByIdentityCard(String identityCard);

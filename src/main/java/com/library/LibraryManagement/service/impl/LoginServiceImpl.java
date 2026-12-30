@@ -6,6 +6,8 @@ import com.library.LibraryManagement.entity.User;
 import com.library.LibraryManagement.repository.UserRepository;
 import com.library.LibraryManagement.service.LoginService;
 import com.library.LibraryManagement.utils.JwtUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -15,6 +17,8 @@ import java.util.List;
 
 @Service
 public class LoginServiceImpl implements LoginService {
+
+    private static final Logger logger = LoggerFactory.getLogger(LoginServiceImpl.class);
 
     @Autowired
     UserRepository userRepository;
@@ -56,7 +60,7 @@ public class LoginServiceImpl implements LoginService {
             userRepository.save(user);
             return true;
         } catch (Exception e) {
-            System.out.println(e);
+            logger.error("Could not create user", e);
             return false;
         }
     }
