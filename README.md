@@ -4,47 +4,49 @@ A Spring Boot-based library management system that provides a robust backend for
 
 ## Technologies Used
 
-- **Java** - Core programming language
-- **Spring Boot** - Application framework
+- **Java 17** - Core programming language
+- **Spring Boot 3.4** - Application framework
 - **Spring Data JPA** - Database interactions using Hibernate
 - **Spring Security** - Authentication and Authorization
 - **JWT (JSON Web Token)** - Stateless authentication
-- **MySQL** - Relational database
+- **MySQL 8** - Relational database
 - **Bean Validation** - Input validation (Hibernate Validator)
 
 ## Key Features
 
 ### Authentication & Authorization
-- Secure login system using JWT
+- Login with JWT access and refresh tokens
+- Accounts are created by admins only
 - Role-based access control (Admin, Staff)
 - Password encryption with BCrypt
 - Stateless session management
 
 ### Book Management
 - Create, Read, Update, Delete (CRUD) operations for books
-- Manage book categories, authors, and publishers
+- Manage book categories
 - Handle book stock and availability
-- File upload support for book covers
-- Advanced search and filtering
+- Cover image upload (jpg, jpeg, png, gif, webp; up to 10 MB)
+- Search by name or serial number
 
 ### Reader Management
-- Manage reader profiles and library cards
-- Track reading history and borrowing status
+- Manage reader profiles, status and card expiry date
+- Look up the borrowings of a reader
 - Support for different card types (Student, Teacher, etc.)
 
 ### Borrowing System
-- Streamlined borrowing and returning process
-- Automatic due date calculation
-- Fine calculation for overdue books
-- Track book condition (Damage status)
+- Borrow and return books, with a 7-day loan period
+- Suspended or blocked readers and expired cards cannot borrow
+- Track book condition on return; lost books are not put back in stock
+- List overdue borrowings, and weekly or monthly statistics
 
 ### Fine & Payment
-- Automated fine calculation based on overdue days
-- Manage fine payments and history
+- Overdue fine of 10,000 VND per day, plus an optional damage fine
+- Record, complete, refund and list fine payments
 - Support for different payment methods
 
 ### Notification System
-- Email notifications for borrowing confirmations (and potentially overdue reminders)
+- Email confirmation when a book is borrowed
+- Daily reminder email at 8:00 for overdue books
 
 ## Project Structure
 
@@ -53,8 +55,10 @@ The project follows a standard 3-layer architecture (Controller-Service-Reposito
 ```
 src/main/java/com/library/LibraryManagement
 ├── controller/     # REST API endpoints (Handling HTTP requests)
+├── database/       # SQL script: schema and sample data (db.txt)
 ├── dto/            # Data Transfer Objects (Request/Response models)
 ├── entity/         # JPA Entities (Database tables mapping)
+├── exception/      # Business exceptions and the global error handler
 ├── mapper/         # Object mapping (Entity <-> DTO)
 ├── payload/        # Standardized API response wrappers
 ├── repository/     # Data Access Layer (Spring Data JPA interfaces)
@@ -68,8 +72,10 @@ src/main/java/com/library/LibraryManagement
 ## Getting Started
 
 ### Prerequisites
-- JDK
-- MySQL
+- JDK 17 or later
+- MySQL 8
+
+Maven is not required, because the project includes the Maven Wrapper.
 
 ### Installation
 
@@ -79,31 +85,101 @@ src/main/java/com/library/LibraryManagement
    cd Library-Management-Springboot
    ```
 
-2. **Configure Database**
-   - Create a MySQL database named `library_management`.
-   - Open `src/main/resources/application.yml` and update your database credentials:
-     ```yaml
-     spring:
-       datasource:
-         url: jdbc:mysql://localhost:3306/library_management
-         username: your_username
-         password: your_password
-     ```
+2. **Create the database**
 
-3. **Build the project**
+   The script creates the `library_management` database with its tables and sample data.
+
+   > **Warning:** it starts with `DROP DATABASE`, so running it again deletes all existing data.
+
    ```bash
-   mvn clean install
+   mysql -u root -p --default-character-set=utf8mb4 -e "source src/main/java/com/library/LibraryManagement/database/db.txt"
    ```
 
-4. **Run the application**
+3. **Create the configuration file**
+
+   `application.yml` holds passwords and is ignored by git, so create it from the example:
+
    ```bash
-   mvn spring-boot:run
+   cp src/main/resources/application-example.yml src/main/resources/application.yml
+   ```
+
+   Then replace these values:
+
+   | Setting | Value |
+   |---|---|
+   | `spring.datasource.username`, `password` | Your MySQL account |
+   | `spring.mail.username`, `password` | A Gmail address and its app password. To turn email off, set `spring.mail.host` to `smtp.example.com` |
+   | `jwt.accessTokenSecret`, `refreshTokenSecret` | Two different Base64 secrets, for example from `openssl rand -base64 48` |
+   | `FileUpload.rootPath` | Folder for uploaded cover images, created if missing |
+
+4. **Set the admin password**
+
+   The sample data contains one admin (`admin`) and five staff accounts (`staff1` to `staff5`), with passwords stored as BCrypt hashes.
+   To set your own password, generate a hash with any BCrypt tool, for example:
+
+   ```bash
+   docker run --rm httpd:alpine htpasswd -nbBC 12 admin YOUR_PASSWORD
+   ```
+
+   Then save the part after `admin:` from the MySQL prompt:
+
+   ```sql
+   UPDATE library_management.user SET password = 'YOUR_HASH' WHERE username = 'admin';
+   ```
+
+5. **Run the application**
+   ```bash
+   # Windows
+   .\mvnw.cmd spring-boot:run
+
+   # Linux and macOS
+   sh ./mvnw spring-boot:run
    ```
    The API will be available at `http://localhost:8080`.
 
 ## Security Configuration
 
 The application uses a custom JWT filter to intercept requests.
-- **Public endpoints:** Login, Public search APIs
-- **Protected endpoints:** All management APIs require a valid Bearer Token in the `Authorization` header.
+- **Public endpoints:** `/api/auth/login`, `/api/auth/refresh-token` and `/api/auth/logout`
+- **Protected endpoints:** Everything else requires a valid Bearer Token in the `Authorization` header.
 
+Log in to get a token, then send it with each request:
+
+```http
+POST /api/auth/login
+Content-Type: application/json
+
+{ "username": "admin", "password": "YOUR_PASSWORD" }
+```
+
+```http
+GET /api/books
+Authorization: Bearer ACCESS_TOKEN
+```
+
+Access tokens last 15 minutes and refresh tokens 7 days by default.
+
+## API Overview
+
+| Path | Purpose | Admin only |
+|---|---|---|
+| `/api/auth` | Log in, refresh token, log out, create accounts | Create accounts (`/register`) |
+| `/api/books` | List, search, create, update, delete books | Create, update, delete |
+| `/api/categories` | List, create, update categories | Create, update |
+| `/api/readers` | List, search, create, update readers | |
+| `/api/borrowings` | Borrow, return, list, overdue list, statistics, pay a fine | Statistics (`/stats`) |
+| `/api/fine-payments` | List, create, update, delete fine payments | Delete |
+
+Everything not marked as admin only is available to both admin and staff.
+
+## Running the tests
+
+```bash
+# Windows
+.\mvnw.cmd test
+
+# Linux and macOS
+sh ./mvnw test
+```
+
+The tests use an in-memory H2 database, so they need neither MySQL nor `application.yml`.
