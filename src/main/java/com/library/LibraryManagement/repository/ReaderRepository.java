@@ -10,6 +10,10 @@ import java.util.List;
 
 public interface ReaderRepository extends JpaRepository<Reader, Integer> {
     boolean existsByIdentityCard(String identityCard);
+    boolean existsByPhone(String phone);
+    boolean existsByEmail(String email);
+    boolean existsByPhoneAndIdNot(String phone, int id);
+    boolean existsByEmailAndIdNot(String email, int id);
     //List<Reader> getAllReaders();
     List<Reader> findByNameReaderContainingIgnoreCase(String nameReader);
     Reader findByIdentityCard(String identityCard);
